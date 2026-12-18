@@ -75,10 +75,13 @@ jobs:
     # image, which GitHub still labels preview; macos-latest tops out at Xcode 26.x. Move
     # back to macos-latest once it carries Xcode 27.
     runs-on: xcode-27
+    # Required by the nuget.org trusted publishing policy; see "Releasing" in CONTRIBUTING.md.
+    environment: release
     permissions:
       contents: write
       packages: read
       pull-requests: write
+      id-token: write # NuGet/login needs the job's OIDC token
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -126,9 +129,19 @@ jobs:
       - name: Install Android API 37 platform (required by the .NET 11 Android targets)
         run: ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.0"
 
+      # The key lasts an hour. Every push comes within about 25 minutes of this step (release.sh
+      # caps each of its two index waits at 10), so one login covers them. Dry runs publish
+      # nothing; inputs.dry_run is unset on tag pushes, so those log in.
+      - name: NuGet login (OIDC to short-lived API key)
+        if: ${{ !inputs.dry_run }}
+        id: nuget-login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_TRUSTED_PUBLISH_POLICY_USER }}
+
       - name: Run release script
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANDROID_VERSION: ${{ needs.parse-tag.outputs.android_version }}
           IOS_VERSION: ${{ needs.parse-tag.outputs.ios_version }}

@@ -87,7 +87,7 @@ Options:
     -h, --help                  Show this help message
 
 Environment Variables:
-    NUGET_API_KEY              Required for publishing to NuGet.org
+    NUGET_API_KEY              nuget.org API key, required with --publish. See "Releasing" in CONTRIBUTING.md.
 
 Examples:
     # Dry run with all components
@@ -131,7 +131,7 @@ check_prerequisites() {
 
     # Check for NUGET_API_KEY if publishing
     if [ "$PUBLISH" = true ] && [ -z "$NUGET_API_KEY" ]; then
-        print_error "NUGET_API_KEY environment variable is required for publishing"
+        print_error "NUGET_API_KEY is not set; --publish needs it. See \"Releasing\" in CONTRIBUTING.md."
         exit 1
     fi
 

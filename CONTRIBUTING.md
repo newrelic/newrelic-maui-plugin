@@ -18,6 +18,26 @@ Before submitting an Issue, please search for similar ones in the
 2. Increase the version numbers in any examples files and the README.md to the new version that this Pull Request would represent. The versioning scheme we use is [SemVer](http://semver.org/).
 3. You may merge the Pull Request in once you have the sign-off of two other developers, or if you do not have permission to do that, you may request the second reviewer to merge it for you.
 
+## Releasing
+
+The **Release** workflow (`release.yml`) builds the packages and publishes them to nuget.org. Its `release` job runs in the `release` environment, so each run, dry runs included, waits for a second maintainer's approval.
+
+The job gets its publish key through nuget.org [trusted publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing): the `NuGet/login` step exchanges the job's GitHub OIDC token for a short-lived key, which `scripts/release.sh` pushes with. nuget.org issues the key only to a run that matches this policy:
+
+| Setting | Value |
+| --- | --- |
+| Package owner | `newrelic` |
+| Repository | `newrelic/newrelic-maui-plugin` |
+| Workflow | `release.yml` |
+| Environment | `release` |
+| Packages | `NewRelic.MAUI.Android.Binding`, `NewRelic.MAUI.iOS.Binding`, `NewRelic.MAUI.Plugin` |
+| Scope | Push only new package versions |
+
+A Mobile Agents maintainer's nuget.org account created the policy; sign in as that account and open **Trusted Publishing** to see or change it. The `NUGET_TRUSTED_PUBLISH_POLICY_USER` secret in the `release` environment holds the account's nuget.org username. nuget.org deactivates the policy if that account leaves the `newrelic` organization. To hand the policy over, create the same policy from another member's account, put that account's username in the secret, and delete the old policy.
+
+- Renaming `release.yml` or the `release` environment needs the same change in the policy.
+- The policy lists packages by ID because the `newrelic` organization also owns other teams' packages. A new package needs its ID added, and its first version needs a scope that allows new packages.
+
 ## Release notes
 
 Release notes for the .NET MAUI agent are drafted automatically and reviewed by a person before they are published on docs.newrelic.com. The automation is shared with the other mobile agents and lives in [newrelic/newrelic-android-agent `.github/actions/release-notes/`](https://github.com/newrelic/newrelic-android-agent/tree/develop/.github/actions/release-notes); its README explains how each bullet is built.
